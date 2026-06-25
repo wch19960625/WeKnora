@@ -441,6 +441,31 @@ export async function validateToken(): Promise<{ success: boolean; valid?: boole
   }
 }
 
+/**
+ * 修改密码
+ */
+export interface ChangePasswordRequest {
+  old_password: string
+  new_password: string
+}
+
+export interface ChangePasswordResponse {
+  success: boolean
+  message?: string
+}
+
+export async function changePassword(data: ChangePasswordRequest): Promise<ChangePasswordResponse> {
+  try {
+    const response = await post('/api/v1/auth/change-password', data)
+    return response as unknown as ChangePasswordResponse
+  } catch (error: any) {
+    return {
+      success: false,
+      message: error.message || '密码修改失败'
+    }
+  }
+}
+
 
 
 

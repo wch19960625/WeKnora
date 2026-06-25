@@ -63,6 +63,7 @@ type RouterParams struct {
 	ModelCredentialsHandler      *handler.ModelCredentialsHandler
 	EvaluationHandler            *handler.EvaluationHandler
 	AuthHandler                  *handler.AuthHandler
+	UserHandler                  *handler.UserHandler
 	InitializationHandler        *handler.InitializationHandler
 	SystemHandler                *handler.SystemHandler
 	MCPServiceHandler            *handler.MCPServiceHandler
@@ -218,6 +219,7 @@ func NewRouter(params RouterParams) *gin.Engine {
 		// RegisterWebSearchProviderRoutes(v1, params.WebSearchProviderHandler, params.WebSearchCredentialsHandler, rbacGuards)
 		RegisterVectorStoreRoutes(v1, params.VectorStoreHandler, rbacGuards)
 		RegisterCustomAgentRoutes(v1, params.CustomAgentHandler, rbacGuards)
+		RegisterUserRoutes(v1, params.UserHandler, rbacGuards)
 		RegisterUserFavoriteRoutes(v1, params.UserFavoriteHandler, rbacGuards)
 		RegisterSkillRoutes(v1, params.SkillHandler, rbacGuards)
 		RegisterOrganizationRoutes(v1, params.OrganizationHandler, rbacGuards)
@@ -923,6 +925,18 @@ func RegisterCustomAgentRoutes(r *gin.RouterGroup, agentHandler *handler.CustomA
 	}
 	// Registered outside the group to avoid Gin route conflict with /agents/:id/shares in organization routes
 	r.GET("/agents/:id/suggested-questions", g.Viewer(), agentHandler.GetSuggestedQuestions)
+}
+
+// RegisterUserRoutes registers user management routes
+func RegisterUserRoutes(r *gin.RouterGroup, handler *handler.UserHandler, g *rbacGuards) {
+	users := r.Group("/users")
+	{
+		users.GET("", g.Viewer(), handler.ListUsers)
+		users.POST("", g.Admin(), handler.CreateUser)
+		users.PUT("/:id", g.Admin(), handler.UpdateUser)
+		users.POST("/:id/toggle-status", g.Admin(), handler.ToggleUserStatus)
+		users.DELETE("/:id", g.Admin(), handler.DeleteUser)
+	}
 }
 
 // RegisterUserFavoriteRoutes wires the per-user starred-resource endpoints.

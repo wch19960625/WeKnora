@@ -77,6 +77,12 @@ type UserService interface {
 	// preferences blob (PATCH semantics: only keys present in `patch`
 	// overwrite existing values). Returns the updated, persisted prefs.
 	UpdateUserPreferences(ctx context.Context, userID string, patch types.UserPreferences) (types.UserPreferences, error)
+	// ListUsersByTenant lists all users in a tenant with their roles
+	ListUsersByTenant(ctx context.Context, tenantID uint64, page, pageSize int) ([]*types.UserWithRole, int64, error)
+	// CreateUserInTenant creates a user in the given tenant and assigns a role
+	CreateUserInTenant(ctx context.Context, tenantID uint64, req *types.CreateUserRequest) (*types.User, error)
+	// UpdateUserInTenant updates user fields (username, department, team) and optionally password
+	UpdateUserInTenant(ctx context.Context, userID string, req *types.UpdateUserRequest) error
 }
 
 // UserRepository defines the user repository interface

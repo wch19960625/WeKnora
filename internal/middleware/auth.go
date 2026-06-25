@@ -381,7 +381,7 @@ func resolveTenantRole(
 
 // GetTenantIDFromContext helper function to get tenant ID from context
 func GetTenantIDFromContext(ctx context.Context) (uint64, error) {
-	tenantID, ok := ctx.Value("tenantID").(uint64)
+	tenantID, ok := types.TenantIDFromContext(ctx)
 	if !ok {
 		return 0, errors.New("tenant ID not found in context")
 	}

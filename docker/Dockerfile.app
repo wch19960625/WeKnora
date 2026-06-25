@@ -105,8 +105,8 @@ COPY --from=builder /app/WeKnora .
 # Copy and make entrypoint script executable
 COPY --from=builder /app/scripts/docker-entrypoint.sh ./scripts/docker-entrypoint.sh
 
-# Make scripts executable
-RUN chmod +x ./scripts/*.sh
+# Strip Windows CRLF line endings and make scripts executable
+RUN sed -i 's/\r$//' ./scripts/*.sh && chmod +x ./scripts/*.sh
 
 # Expose ports
 EXPOSE 8080

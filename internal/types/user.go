@@ -192,6 +192,30 @@ type RegisterRequest struct {
 	Team       string `json:"team"       binding:"max=200"`
 }
 
+// CreateUserRequest represents an admin creating a user in the current tenant
+type CreateUserRequest struct {
+	Username   string     `json:"username"   binding:"required,min=2,max=50"`
+	Account    string     `json:"account"    binding:"required,min=2,max=100"`
+	Password   string     `json:"password"   binding:"required,min=6"`
+	Department string     `json:"department" binding:"max=200"`
+	Team       string     `json:"team"       binding:"max=200"`
+	Role       TenantRole `json:"role"       binding:"required"`
+}
+
+// UpdateUserRequest represents an admin updating user fields
+type UpdateUserRequest struct {
+	Username   string `json:"username"   binding:"required,min=2,max=50"`
+	Department string `json:"department" binding:"max=200"`
+	Team       string `json:"team"       binding:"max=200"`
+	Password   string `json:"password"   binding:"omitempty,min=6"`
+}
+
+// UserWithRole combines user info with their tenant role
+type UserWithRole struct {
+	User *User       `json:"user"`
+	Role TenantRole `json:"role"`
+}
+
 // LoginResponse represents a login response
 type LoginResponse struct {
 	Success bool   `json:"success"`

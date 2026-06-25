@@ -608,6 +608,109 @@ func (s *userService) ValidatePassword(ctx context.Context, userID string, passw
 	return bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(password))
 }
 
+// ListUsersByTenant lists all users in a tenant with their roles
+func (s *userService) ListUsersByTenant(ctx context.Context, tenantID uint64, page, pageSize int) ([]*types.UserWithRole, int64, error) {
+	// Get tenant members for the tenant
+	members, total, err := s.memberService.ListMembersPage(ctx, tenantID, "", page, pageSize)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	if len(members) == 0 {
+		return []*types.UserWithRole{}, total, nil
+	}
+
+	// Collect user IDs
+	userIDs := make([]string, 0, len(members))
+	memberRoleMap := make(map[string]types.TenantRole)
+	for _, m := range members {
+		userIDs = append(userIDs, m.UserID)
+		memberRoleMap[m.UserID] = m.Role
+	}
+
+	// Batch fetch users
+	userMap, err := s.userRepo.GetUsersByIDs(ctx, userIDs)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	// Build result preserving member order
+	result := make([]*types.UserWithRole, 0, len(members))
+	for _, m := range members {
+		if user, ok := userMap[m.UserID]; ok {
+			result = append(result, &types.UserWithRole{
+				User: user,
+				Role: m.Role,
+			})
+		}
+	}
+
+	return result, total, nil
+}
+
+// CreateUserInTenant creates a user in the given tenant and assigns a role
+func (s *userService) CreateUserInTenant(ctx context.Context, tenantID uint64, req *types.CreateUserRequest) (*types.User, error) {
+	// Hash password
+	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
+	if err != nil {
+		logger.Errorf(ctx, "Failed to hash password: %v", err)
+		return nil, errors.New("failed to process password")
+	}
+
+	// Create user
+	user := &types.User{
+		ID:           uuid.New().String(),
+		Username:     req.Username,
+		Account:      req.Account,
+		Email:        req.Account,
+		PasswordHash: string(hashedPassword),
+		Department:   req.Department,
+		Team:         req.Team,
+		TenantID:     tenantID,
+		IsActive:     true,
+		Preferences:  types.UserPreferences{},
+		CreatedAt:    time.Now(),
+		UpdatedAt:    time.Now(),
+	}
+
+	if err := s.userRepo.CreateUser(ctx, user); err != nil {
+		logger.Errorf(ctx, "Failed to create user: %v", err)
+		return nil, err
+	}
+
+	// Add tenant member with role
+	if _, err := s.memberService.AddMember(ctx, user.ID, tenantID, req.Role, nil); err != nil {
+		logger.Errorf(ctx, "Failed to add tenant member: %v", err)
+		return nil, err
+	}
+
+	return user, nil
+}
+
+// UpdateUserInTenant updates user fields and optionally password
+func (s *userService) UpdateUserInTenant(ctx context.Context, userID string, req *types.UpdateUserRequest) error {
+	user, err := s.userRepo.GetUserByID(ctx, userID)
+	if err != nil {
+		return err
+	}
+
+	user.Username = req.Username
+	user.Department = req.Department
+	user.Team = req.Team
+	user.UpdatedAt = time.Now()
+
+	// Update password if provided
+	if req.Password != "" {
+		hashedPassword, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
+		if err != nil {
+			return err
+		}
+		user.PasswordHash = string(hashedPassword)
+	}
+
+	return s.userRepo.UpdateUser(ctx, user)
+}
+
 // GenerateTokens generates access and refresh tokens for user. The
 // access token's tenant_id claim defaults to user.TenantID (home), but
 // if the user has persisted a still-valid "last active tenant"

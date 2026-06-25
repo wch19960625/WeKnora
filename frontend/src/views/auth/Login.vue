@@ -134,7 +134,7 @@
                 </t-input>
               </t-form-item>
 
-              <t-form-item label="密码" name="password">
+              <t-form-item label="密码" name="password" class="password-form-item">
                 <t-input 
                   v-model="formData.password" 
                   placeholder="请输入密码" 
@@ -622,10 +622,19 @@ const handleLogin = async () => {
   font-weight: 500;
   background: linear-gradient(135deg, #00A651 0%, #00C853 100%);
   border: none;
-  margin-top: 8px;
+  margin-top: 0;
   
   &:hover {
     background: linear-gradient(135deg, #009648 0%, #00B84A 100%);
+  }
+}
+
+/* 密码表单项给验证提示留空间 */
+.password-form-item {
+  margin-bottom: 8px;
+  
+  :deep(.t-form__help) {
+    min-height: 20px;
   }
 }
 

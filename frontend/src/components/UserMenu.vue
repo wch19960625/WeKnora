@@ -21,7 +21,7 @@
           </template>
           <template v-else>
             <div class="user-name">{{ userName }}</div>
-            <div class="user-email">{{ userEmail }}</div>
+            <div class="user-email">{{ userDeptTeam || userName }}</div>
           </template>
         </div>
         <t-icon :name="menuVisible ? 'chevron-up' : 'chevron-down'" class="dropdown-icon" />
@@ -108,6 +108,10 @@
           <t-icon name="setting" class="menu-icon" />
           <span>{{ $t('general.allSettings') }}</span>
         </div>
+        <div class="menu-item" @click="handleChangePassword">
+          <t-icon name="lock-on" class="menu-icon" />
+          <span>修改密码</span>
+        </div>
         <!--
           System administration entry — visible only to users with the
           platform-wide is_system_admin flag. Hidden for everyone else,
@@ -188,6 +192,7 @@
 
     <!-- 创建工作区弹窗 -->
     <CreateTenantDialog v-model:visible="createTenantDialogVisible" @created="onTenantCreated" />
+    <ChangePasswordDialog v-model:visible="changePasswordVisible" />
   </div>
 </template>
 
@@ -200,6 +205,7 @@ import { MessagePlugin } from 'tdesign-vue-next'
 import { getCurrentUser, logout as logoutApi, userInfoFromApi } from '@/api/auth'
 import { useI18n } from 'vue-i18n'
 import CreateTenantDialog from '@/components/CreateTenantDialog.vue'
+import ChangePasswordDialog from '@/components/ChangePasswordDialog.vue'
 import {
   navigateAfterTenantSwitch,
   persistLastActiveTenantPreference,
@@ -265,12 +271,24 @@ let tenantSubmenuHideTimer: ReturnType<typeof setTimeout> | null = null
 const userInfo = ref({
   username: t('common.defaultUser'),
   email: 'user@example.com',
+  department: '',
+  team: '',
   avatar: ''
 })
 
 const userName = computed(() => userInfo.value.username)
 const userEmail = computed(() => userInfo.value.email)
+const userDepartment = computed(() => userInfo.value.department)
+const userTeam = computed(() => userInfo.value.team)
 const userAvatar = computed(() => userInfo.value.avatar)
+
+// 部门+班组显示文本
+const userDeptTeam = computed(() => {
+  const parts = []
+  if (userDepartment.value) parts.push(userDepartment.value)
+  if (userTeam.value) parts.push(userTeam.value)
+  return parts.length > 0 ? parts.join(' · ') : ''
+})
 
 // 用户名首字母（用于无头像时显示）
 const userInitial = computed(() => {
@@ -329,6 +347,13 @@ const createTenantDialogVisible = ref(false)
 const openCreateTenantDialog = () => {
   closeAll()
   createTenantDialogVisible.value = true
+}
+
+// 修改密码
+const changePasswordVisible = ref(false)
+const handleChangePassword = () => {
+  menuVisible.value = false
+  changePasswordVisible.value = true
 }
 
 const onTenantCreated = async (newTenant: TenantInfo) => {
@@ -544,6 +569,8 @@ const loadUserInfo = async () => {
       userInfo.value = {
         username: user.username || t('common.info'),
         email: user.email || 'user@example.com',
+        department: user.department || '',
+        team: user.team || '',
         avatar: user.avatar || ''
       }
       // 同时更新 authStore 中的用户信息，确保包含 can_access_all_tenants /
